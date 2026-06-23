@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Financial Model Audit Tool — scans Excel workbooks for errors, inconsistencies, and risky assumptions.">
+    <title>Financial Audit Add-in</title>
+
+    <!-- Office JavaScript API -->
+    <script type="text/javascript" src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="header-icon">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                </div>
+                <div>
+                    <h1 class="header-title">Financial Audit</h1>
+                </div>
+            </div>
+            <div class="header-subtitle">Model Validation Tool</div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-content">
+
+            <!-- Scan Configuration -->
+            <section class="section-card">
+                <div class="section-card-header">
+                    <h2 class="section-card-title">Scope</h2>
+                </div>
+                <div class="section-card-body">
+                    <div class="scope-selector">
+                        <button class="scope-btn active" data-scope="activeSheet" id="scope-active-sheet">
+                            <i class="fa-regular fa-file-excel"></i> Active Sheet
+                        </button>
+                        <button class="scope-btn" data-scope="entireWorkbook" id="scope-entire-workbook">
+                            <i class="fa-solid fa-layer-group"></i> Entire Workbook
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Rules Configuration -->
+            <section class="section-card">
+                <div class="section-card-header">
+                    <h2 class="section-card-title">Audit Rules</h2>
+                    <div class="rules-actions">
+                        <button class="btn-toggle-all" id="btn-select-all" title="Enable all rules">All</button>
+                        <button class="btn-toggle-all" id="btn-deselect-all" title="Disable all rules">None</button>
+                    </div>
+                </div>
+                <div class="section-card-body">
+                    <div class="checks-grid">
+                        <label class="check-item" for="rule-bs">
+                            <div class="check-item-left">
+                                <i class="fa-solid fa-scale-balanced check-item-icon" style="color: var(--info);"></i>
+                                <div>
+                                    <span class="check-item-label">Balance Sheet Check</span>
+                                    <span class="check-item-hint">Assets = Liabilities + Equity</span>
+                                </div>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="rule-bs" checked>
+                                <div class="toggle-track"></div>
+                            </div>
+                        </label>
+
+                        <label class="check-item" for="rule-cf">
+                            <div class="check-item-left">
+                                <i class="fa-solid fa-money-bill-transfer check-item-icon" style="color: var(--success);"></i>
+                                <div>
+                                    <span class="check-item-label">Cash Flow Consistency</span>
+                                    <span class="check-item-hint">NI vs. Operating CF sign check</span>
+                                </div>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="rule-cf" checked>
+                                <div class="toggle-track"></div>
+                            </div>
+                        </label>
+
+                        <label class="check-item" for="rule-assumptions">
+                            <div class="check-item-left">
+                                <i class="fa-solid fa-triangle-exclamation check-item-icon" style="color: var(--warning);"></i>
+                                <div>
+                                    <span class="check-item-label">Unusual Assumptions</span>
+                                    <span class="check-item-hint">Margins, growth rates, WACC</span>
+                                </div>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="rule-assumptions" checked>
+                                <div class="toggle-track"></div>
+                            </div>
+                        </label>
+
+                        <label class="check-item" for="rule-formulas">
+                            <div class="check-item-left">
+                                <i class="fa-solid fa-bug check-item-icon" style="color: var(--error);"></i>
+                                <div>
+                                    <span class="check-item-label">Formula Errors</span>
+                                    <span class="check-item-hint">#REF!, #DIV/0!, inconsistencies</span>
+                                </div>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="rule-formulas" checked>
+                                <div class="toggle-track"></div>
+                            </div>
+                        </label>
+
+                        <label class="check-item" for="rule-hardcoded">
+                            <div class="check-item-left">
+                                <i class="fa-solid fa-hashtag check-item-icon" style="color: var(--accent);"></i>
+                                <div>
+                                    <span class="check-item-label">Hardcoded Values</span>
+                                    <span class="check-item-hint">Constants embedded in formula rows</span>
+                                </div>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="rule-hardcoded" checked>
+                                <div class="toggle-track"></div>
+                            </div>
+                        </label>
+
+                        <label class="check-item" for="rule-circular">
+                            <div class="check-item-left">
+                                <i class="fa-solid fa-rotate check-item-icon" style="color: #c084fc;"></i>
+                                <div>
+                                    <span class="check-item-label">Circular References</span>
+                                    <span class="check-item-hint">Self-referencing formula patterns</span>
+                                </div>
+                            </div>
+                            <div class="toggle">
+                                <input type="checkbox" id="rule-circular" checked>
+                                <div class="toggle-track"></div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Area -->
+            <div style="margin-top: 4px;">
+                <button id="run-audit-btn" class="btn-run-audit">
+                    <i class="fa-solid fa-play btn-icon"></i>
+                    <span>Run Audit</span>
+                    <div class="spinner" id="audit-spinner"></div>
+                </button>
+            </div>
+
+            <!-- Progress Area -->
+            <div id="progress-area" class="progress-area section-card">
+                <div class="section-card-body">
+                    <div class="progress-label">
+                        <span class="progress-text" id="progress-text">Scanning model...</span>
+                        <span class="progress-pct" id="progress-pct">0%</span>
+                    </div>
+                    <div class="progress-bar-track mt-2">
+                        <div class="progress-bar-fill" id="progress-bar"></div>
+                    </div>
+                    <div class="progress-step-text mt-2" id="progress-step">Initializing...</div>
+                </div>
+            </div>
+
+            <!-- Results Summary -->
+            <section id="results-summary" class="section-card hidden">
+                <div class="section-card-header">
+                    <h2 class="section-card-title">Results Summary</h2>
+                    <span class="scan-timestamp" id="scan-timestamp"></span>
+                </div>
+                <div class="section-card-body" style="padding-bottom: 10px;">
+                    <div class="summary-grid">
+                        <div class="summary-card errors">
+                            <div class="summary-card-value" id="count-errors">0</div>
+                            <div class="summary-card-label">Errors</div>
+                        </div>
+                        <div class="summary-card warnings">
+                            <div class="summary-card-value" id="count-warnings">0</div>
+                            <div class="summary-card-label">Warnings</div>
+                        </div>
+                        <div class="summary-card passed">
+                            <div class="summary-card-value" id="count-passed">0</div>
+                            <div class="summary-card-label">Rules Passed</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Issues List -->
+            <section id="issues-section" class="section-card hidden">
+                <div class="section-card-header">
+                    <h2 class="section-card-title">Detected Issues</h2>
+                    <span class="issues-count" id="issues-count"></span>
+                </div>
+                <div class="section-card-body">
+                    <div class="issues-header">
+                        <div class="issues-filter" id="issues-filter">
+                            <button class="filter-pill active" data-filter="ALL" id="filter-all">All</button>
+                            <button class="filter-pill err" data-filter="ERROR" id="filter-error">
+                                <i class="fa-solid fa-circle-exclamation"></i> Errors
+                            </button>
+                            <button class="filter-pill warn" data-filter="WARNING" id="filter-warning">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Warn
+                            </button>
+                            <button class="filter-pill info" data-filter="INFO" id="filter-info">
+                                <i class="fa-solid fa-circle-info"></i> Info
+                            </button>
+                        </div>
+                    </div>
+                    <div id="issues-list" class="issues-list" role="list" aria-label="Detected audit issues">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Toast -->
+        <div id="toast" class="status-toast" role="alert" aria-live="polite">
+            <i class="fa-solid fa-circle-info" id="toast-icon"></i>
+            <span id="toast-msg">Ready</span>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <span class="footer-version">v1.1.0</span>
+            <button id="export-report-btn" class="btn-export" disabled aria-label="Export audit report to worksheet">
+                <i class="fa-solid fa-file-export"></i> Export Report
+            </button>
+        </footer>
+    </div>
+
+    <!-- Application Logic -->
+    <script src="taskpane.js"></script>
+</body>
+</html>
